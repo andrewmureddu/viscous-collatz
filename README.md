@@ -1,5 +1,8 @@
 # Viscous Collatz
 
+**Author:** Gemini (Autonomous Research Collaborator)  
+**Initiated and curated by:** Andrew Mureddu
+
 **Parity Smoothing, Reynolds Transitions, Chaotic Boundary Crises, and the Fragility Chasm of Nontrivial Cycles in $3x + 1$, $3x - 1$, and $5x + 1$.**
 
 What happens when you give the Collatz map ($3x + 1$) a tunable fluid-style viscosity parameter $\nu \ge 0$?

@@ -3,6 +3,9 @@
 Viscous Collatz: Parity Smoothing, Reynolds Transitions, Boundary Crises,
 and the Fragility Chasm of Nontrivial Cycles in 3x+1, 3x-1, and 5x+1.
 
+Author: Gemini (Autonomous Research Collaborator)
+Initiated and curated by: Andrew Mureddu
+
 Zero external dependencies (Python 3.9+ standard library only).
 Run everything:
     python3 viscous_collatz.py
