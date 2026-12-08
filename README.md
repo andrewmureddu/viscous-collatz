@@ -39,6 +39,8 @@ $$g_\nu(x) = \left(\frac{x}{2}\right)^{1 - w_\nu(x)} \left(\frac{ax + b}{2}\righ
 
 ### 1. Three-Stage Reynolds Transition ($x_0 \in [500, 1500]$, 250 twin pairs $x_A, x_A + 0.05$)
 
+![Three-Stage Reynolds Transition in Viscous 3x + 1](figures/reynolds_transition.png)
+
 As viscosity $\nu$ increases, predictability does not turn on all at once—it unlocks in three staggered stages:
 
 | Viscosity $\nu$ | $\mathrm{Re}_{\mathrm{eff}}$ | Lyapunov $\lambda$ | Twin Corr $r$ | 1st-Step Pred Acc | Mean $\|\Delta\tau\|$ |
@@ -58,6 +60,8 @@ As viscosity $\nu$ increases, predictability does not turn on all at once—it u
 3. **Monotone laminar predictability snaps to 100% third** right at $\mathrm{Re}_{\mathrm{eff}} \approx 1$ ($\nu \approx 7.5$).
 
 ### 2. Bifurcation & Boundary Crisis in Viscous $3x + 1$
+
+![Attractor Bifurcation and Boundary Crisis in Viscous 3x + 1](figures/bifurcation_diagram.png)
 
 - At $\nu = 1.50$, smoothing creates metastable laminar "eddies" near odd integers (`1.416`, `3.248`, `5.165`).
 - Lowering $\nu$ pushes the upper eddy through period-doubling (`[3.196, 3.482]` at $\nu = 1.00$) into a chaotic band (`[2.584, 3.877]` at $\nu = 0.59$).
