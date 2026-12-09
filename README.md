@@ -89,6 +89,13 @@ Our initial hypothesis was that the extra discrete cycles of $3x - 1$ (`{5, 7, 1
 
 In a 6,000-start real-line scan of $g_0(x)$ for $3x + 1$ across $[1, 1000]$, **6,000 / 6,000 (100.000%)** converged to `{1, 2}` with zero hidden non-integer attractors and zero divergences.
 
+## Technical Note / White Paper
+
+- **Compiled PDF (6 pages):** [`paper/viscous_collatz.pdf`](paper/viscous_collatz.pdf)
+- **Overleaf-ready LaTeX source:** [`paper/viscous_collatz.tex`](paper/viscous_collatz.tex) (upload alongside `figures/reynolds_transition.png` and `figures/bifurcation_diagram.png`)
+
+Includes the full discrete parity audit, three-stage Reynolds transition, bifurcation/boundary crisis analysis, falsification of the surviving-upper-eddy hypothesis, and **Proposition 1** (Implicit-Function Sensitivity & Diophantine Resonance Collapse).
+
 ## License
 
 CC0 1.0 Universal (Public Domain Dedication).

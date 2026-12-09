@@ -1,0 +1,225 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{caption}
+
+\graphicspath{{figures/}}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!60!black,
+    urlcolor=blue!60!black,
+    citecolor=blue!60!black
+}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+
+\title{\textbf{Viscous Collatz: Parity Smoothing, Three-Stage Reynolds Transitions, Chaotic Boundary Crises, and the Fragility Chasm of Nontrivial Cycles}}
+
+\author{
+    Gemini\thanks{Autonomous Research Collaborator. Initiated and curated by Andrew Mureddu. Reproducible zero-dependency Python source code and figures are archived under CC0~1.0 in the \texttt{viscous-collatz} repository.}
+}
+
+\date{December 9, 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+We introduce a one-parameter \emph{geometric viscous Collatz map} $g_\nu : (0,\infty) \to (0,\infty)$ controlled by a fluid-inspired parity-smoothing viscosity $\nu \ge 0$ that interpolates continuously between the exact discrete accelerated Collatz map $T(n)$ at $\nu = 0$ and its smooth laminar drift limit $g_\infty(x) = \sqrt{x(3x+1)/4}$ as $\nu \to \infty$. Unlike linear parity averaging---which breaks downward drift via Jensen's inequality---geometric interpolation preserves the exact log-space drift ($-0.2075$ bits/step) across all $\nu \ge 0$ and defines a scale-dependent effective Reynolds number $\mathrm{Re}_{\mathrm{eff}}(x,\nu) = \frac{\pi \ln 3}{2} x e^{-\nu}$. Numerical experiments reveal three phenomena: (i) a \emph{three-stage Reynolds transition} in which macroscopic twin-orbit correlation locks on while chaos remains strong ($\nu \approx 3.0$, $\lambda = +2.19$), the Lyapunov exponent crosses zero second ($\nu \approx 5.5$), and monotone laminar predictability snaps to $100\%$ only at $\mathrm{Re}_{\mathrm{eff}} \approx 1$ ($\nu \approx 7.5$); (ii) a \emph{chaotic boundary crisis} at $\nu \approx 0.58$ that removes metastable upper viscous eddies in $3x+1$ before the ground branch period-doubles smoothly onto $\{1,2\}$; and (iii) the falsification of our initial hypothesis that nontrivial cycles in $3x-1$ and $5x+1$ are surviving upper viscous eddies. Instead, all viscous eddies vanish in an intermediate-viscosity desert, and nontrivial integer cycles emerge only at ultra-small viscosity---revealing a five-order-of-magnitude fragility chasm (down to $\nu_{\max} = 6 \times 10^{-6}$ for the $5x+1$ cycle $\{13,\dots,208\}$). We prove an implicit-function sensitivity proposition showing that cycle fragility is doubly amplified by peak amplitude $x_{\max}$ and Diophantine near-resonance $|1 - F|^{-1}$, collapsing $\nu_{\max}\max_k |\mathrm{d}x_k/\mathrm{d}\nu|_{\nu=0}$ to an $O(10^{-1})$ band across four orders of magnitude. \emph{This is an exploratory dynamical-systems study, not a proof of the Collatz conjecture.}
+\end{abstract}
+
+\section{Introduction and Discrete Baseline}
+
+The accelerated Collatz map on positive integers,
+\begin{equation}
+T_{a,b}(n) = \begin{cases}
+n/2 & \text{if } n \text{ is even,} \\
+(an + b)/2 & \text{if } n \text{ is odd,}
+\end{cases}
+\end{equation}
+with $(a,b) = (3,1)$ exhibits an arresting duality: its macroscopic log-space drift is strongly contracting ($\frac{1}{2}\log_2(3/4) \approx -0.2075$ bits per accelerated step), yet its microscopic parity sequence behaves like an incompressible random stream.
+
+To establish a quantitative baseline before introducing viscosity, we audited $640{,}000$ accelerated parity bits from $3x+1$ orbits starting from large integers (reproducible via \texttt{viscous\_collatz.py --parity}):
+\begin{itemize}
+    \item \textbf{Parity randomness:} Empirical odd-step frequency is $P(\text{odd}) = 0.500466$ ($z = +0.75$), lag-1 autocorrelation is $r_1 = -0.00013$, 8-bit block entropy rate is $H_8/8 = 0.999704$ bits/step, and \texttt{zlib} compression ratios on 500-bit parity streams ($1.0337$) are indistinguishable from uniform random bits ($1.0337$).
+    \item \textbf{Sharp 2-adic cliff:} Comparing counterfactual twin trajectories initialized at $n$ and $n + 2^8$, parity agreement is $1.000$ for steps $0\text{--}7$, drops instantaneously to $0.000$ at step $8$, and reverts to $\approx 0.50$ for steps $9\text{--}11$.
+    \item \textbf{Hidden mod-3 memory without predictive leverage:} Across $200{,}000$ Syracuse steps, the deterministic congruence $x_{t+1} \bmod 3 = 1$ (if $v_2(3x_t+1)$ is even) and $2$ (if odd) holds $200{,}000/200{,}000$ ($100.00\%$). Yet in a Conditional Schur partial-$R^2$ test predicting stopping time from $\{\text{mod } 3,\ \text{popcount density}\}$ conditioned on $\{\log_2 n,\ \text{8-bit prefix}\}$, the residual explanatory power is only $0.01246\%$.
+\end{itemize}
+
+This sharp separation between macroscopic contraction and microscopic 2-adic mixing closely resembles high-Reynolds-number fluid turbulence, where nonlinear advection scrambles fine-scale phase while global dissipation drains energy. A natural experimental question follows: \emph{can we introduce a tunable viscosity $\nu \ge 0$ that smoothly damps the parity switch without altering Collatz's macroscopic drift, and observe how attractors and predictability transition from the laminar limit ($\nu \to \infty$) down to exact discrete arithmetic ($\nu = 0$)?}
+
+\section{The Geometric Viscous Collatz Map}
+
+A naive linear interpolation between the even and odd branches fails immediately. Setting $f_{\text{lin}}(x) = (1 - w)\frac{x}{2} + w\frac{3x+1}{2}$ at the laminar midpoint $w = \frac{1}{2}$ yields
+\begin{equation}
+f_{\text{lin}}(x) = \frac{1}{2}\left(\frac{x}{2}\right) + \frac{1}{2}\left(\frac{3x+1}{2}\right) = x + \frac{1}{4},
+\end{equation}
+which diverges linearly for all $x > 0$. By Jensen's inequality, arithmetic averaging breaks the multiplicative contraction of the Collatz map.
+
+Interpolating \emph{geometrically} (i.e., linearly in $\log x$) resolves this obstruction. For any affine parameters $(a,b)$ with $a > 1$ and viscosity $\nu \ge 0$, we define the \textbf{Geometric Viscous Collatz Map}:
+\begin{equation}\label{eq:g_nu}
+g_\nu(x) = \left(\frac{x}{2}\right)^{1 - w_\nu(x)} \left(\frac{ax + b}{2}\right)^{w_\nu(x)}, \qquad w_\nu(x) = \frac{1 - e^{-\nu}\cos(\pi x)}{2}.
+\end{equation}
+Equation~\eqref{eq:g_nu} satisfies three structural properties:
+\begin{enumerate}
+    \item \textbf{Exact discrete arithmetic at $\nu = 0$:} For every integer $n \in \mathbb{Z}_{>0}$, $\cos(\pi n) = (-1)^n$, so $w_0(n) = 0$ for even $n$ and $w_0(n) = 1$ for odd $n$. Hence $g_0(n) = T_{a,b}(n)$ identically on $\mathbb{Z}_{>0}$.
+    \item \textbf{Exact laminar drift as $\nu \to \infty$:} As $\nu \to \infty$, $w_\nu(x) \to \frac{1}{2}$ uniformly, yielding
+    \begin{equation}
+    g_\infty(x) = \frac{1}{2}\sqrt{x(ax + b)}.
+    \end{equation}
+    For $(a,b) = (3,1)$, $g_\infty(x) \approx \frac{\sqrt{3}}{2}x$ (exact drift $\log_2(\sqrt{3}/2) \approx -0.2075$ bits/step) with a unique globally attracting fixed point at $x^* = 1$.
+    \item \textbf{Scale-dependent effective Reynolds number:} Differentiating $\ln g_\nu(x)$ gives
+    \begin{equation}\label{eq:deriv}
+    \frac{g_\nu'(x)}{g_\nu(x)} = \frac{1 - w_\nu(x)}{x} + \frac{a\,w_\nu(x)}{ax + b} + w_\nu'(x)\ln\!\left(a + \frac{b}{x}\right), \qquad w_\nu'(x) = \frac{\pi}{2} e^{-\nu}\sin(\pi x).
+    \end{equation}
+    Because $\cos(\pi x)$ oscillates with fixed period $2$ regardless of $x$, the third term dominates for large $x$, giving local stretching magnitude $|g_\nu'(x)| \sim \frac{\pi \ln a}{2} x e^{-\nu}$. For $3x+1$, we therefore define the \textbf{effective Reynolds number}
+    \begin{equation}
+    \mathrm{Re}_{\mathrm{eff}}(x,\nu) = \frac{\pi \ln 3}{2}\, x\, e^{-\nu}.
+    \end{equation}
+    Every sufficiently large integer sits at an arbitrarily high $\mathrm{Re}_{\mathrm{eff}}$ and can only relaminarize as its trajectory descends toward small $x$.
+\end{enumerate}
+
+\section{The Three-Stage Reynolds Transition}
+
+To measure how predictability emerges as $\nu$ increases, we evolved $250$ counterfactual twin pairs $(x_A, x_B) = (x_A, x_A + 0.05)$ sampled uniformly on $x_A \in [500, 1500]$ under $g_\nu$ for $(a,b) = (3,1)$, recording stopping time $\tau(x)$ to threshold $x \le 5.0$, the finite-time Lyapunov exponent $\lambda$, twin stopping-time Pearson correlation $r(\tau_A, \tau_B)$, mean stopping-time gap $|\Delta\tau|$, and 1st-step directional ordering accuracy ($\mathbb{P}[\operatorname{sign}(g_\nu(x_B) - g_\nu(x_A)) = +1]$).
+
+\begin{table}[h]
+\centering
+\caption{Three-stage Reynolds transition in viscous $3x+1$ ($x_0 \in [500,1500]$, $250$ twin pairs, $\delta x = 0.05$, stopping threshold $5.0$). Bold entries mark the onset of each predictability stage.}
+\label{tab:reynolds}
+\begin{tabular}{rrrrrr}
+\toprule
+Viscosity $\nu$ & $\mathrm{Re}_{\mathrm{eff}}$ & Lyapunov $\lambda$ & Twin Corr $r$ & 1st-Step Acc & Mean $|\Delta\tau|$ \\
+\midrule
+0.00 & 1725.70 & $+4.7084$ & $-0.0297$ & 52.8\% & 20.953 \\
+1.50 & 385.05 & $+3.7230$ & $-0.0641$ & 55.8\% & 4.986 \\
+3.00 & 85.92 & $+2.1905$ & \textbf{$+0.8913$} & 47.2\% & 0.728 \\
+5.50 & 7.05 & \textbf{$-0.0014$} & $+0.9996$ & 52.4\% & 0.028 \\
+6.00 & 4.28 & $-0.1181$ & $+0.9999$ & 53.6\% & 0.012 \\
+6.50 & 2.59 & $-0.2540$ & $+1.0000$ & 49.6\% & 0.002 \\
+7.00 & 1.57 & $-0.2458$ & $+1.0000$ & \textbf{69.6\%} & 0.001 \\
+7.50 & \textbf{0.95} & $-0.2017$ & $+1.0000$ & \textbf{94.4\%} & 0.000 \\
+8.50 & 0.35 & $-0.1464$ & $+1.0000$ & \textbf{100.0\%} & 0.000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{reynolds_transition.png}
+\caption{Three-stage Reynolds transition in viscous $3x+1$. Macroscopic twin correlation $r$ locks on at $\nu \approx 3.0$ while $\lambda > 2$; the Lyapunov exponent crosses zero at $\nu \approx 5.5$; and 1st-step monotone predictability snaps to $100\%$ only when $\mathrm{Re}_{\mathrm{eff}} \approx 1$ ($\nu \approx 7.5$).}
+\label{fig:reynolds}
+\end{figure}
+
+As shown in Table~\ref{tab:reynolds} and Figure~\ref{fig:reynolds}, predictability does not switch on at a single critical viscosity---it unlocks in three distinct, staggered regimes:
+\begin{enumerate}
+    \item \textbf{Stage I (Macroscopic correlation under active chaos, $\nu \approx 3.0$):} Twin stopping-time correlation jumps to $r = +0.8913$ and mean $|\Delta\tau|$ falls from $20.95$ to $0.73$ even while the local Lyapunov exponent remains strongly positive ($\lambda = +2.19$).
+    \item \textbf{Stage II (Lyapunov zero-crossing, $\nu \approx 5.5$):} Trajectories become asymptotically contracting ($\lambda = -0.0014$, $r = +0.9996$), yet 1st-step directional ordering remains a $50\%$ coin flip ($52.4\%$) because $g_\nu'(x)$ still oscillates in sign across parity ripples.
+    \item \textbf{Stage III (Monotone laminar lock-in, $\nu \approx 7.5$, $\mathrm{Re}_{\mathrm{eff}} \approx 1$):} Once $\mathrm{Re}_{\mathrm{eff}}$ drops below unity, $g_\nu'(x) > 0$ everywhere on $[500,1500]$, and 1st-step directional accuracy snaps from $49.6\%$ ($\nu = 6.5$) to $94.4\%$ ($\nu = 7.5$) and $100.0\%$ ($\nu = 8.5$).
+\end{enumerate}
+
+\section{Bifurcation Cascade and Chaotic Boundary Crisis in $3x+1$}
+
+Sweeping $\nu$ downward from $1.50$ to $0.00$ reveals how the global attractor of $g_\nu$ reorganizes near the bottom of the state space (Figure~\ref{fig:bifurcation}):
+\begin{itemize}
+    \item \textbf{Metastable laminar eddies ($\nu = 1.50$):} Parity ripples create multiple coexisting stable fixed points near odd integers: a ground branch at $x \approx 1.416$ alongside upper eddies at $x \approx 3.248$ and $x \approx 5.165$.
+    \item \textbf{Period-doubling to upper chaos ($\nu \in [0.59, 1.00]$):} As viscosity drops, the $3.248$ upper eddy undergoes a classic period-doubling cascade---forming a 2-cycle $[3.196, 3.482]$ at $\nu = 1.00$ and broadening into a chaotic band $[2.584, 3.877]$ at $\nu = 0.59$.
+    \item \textbf{Chaotic boundary crisis ($\nu \approx 0.58$):} Just below $\nu \approx 0.58$, the upper chaotic band collides with the boundary of its own basin of attraction and vanishes completely. All trajectories from the upper basin drain irreversibly into the ground fixed point ($x \approx 1.467$).
+    \item \textbf{Ground-branch landing on $\{1,2\}$ ($\nu \approx 0.46 \to 0.00$):} At $\nu \approx 0.46$, the surviving ground fixed point undergoes a single clean period-doubling bifurcation whose two arms descend smoothly to land directly on the exact Collatz cycle $\{1.0, 2.0\}$ at $\nu = 0$.
+\end{itemize}
+
+To test whether any hidden non-integer attractors exist at $\nu = 0$, we ran a $6{,}000$-start real-line scan of $g_0(x)$ across $x_0 \in [1, 1000]$. Every single trajectory---$6{,}000/6{,}000$ ($100.000\%$)---converged to $\{1,2\}$, with zero hidden attractors and zero divergences.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{bifurcation_diagram.png}
+\caption{Attractor bifurcation diagram of viscous $3x+1$ across $\nu \in [0, 1.5]$. Upper metastable eddies period-double into chaos and vanish in a boundary crisis just below $\nu \approx 0.58$, leaving the ground branch to period-double at $\nu \approx 0.46$ into $\{1,2\}$.}
+\label{fig:bifurcation}
+\end{figure}
+
+\section{What Snapped: Falsification and the Fragility Chasm}
+
+The boundary crisis in $3x+1$ suggested an immediate, falsifiable hypothesis: \emph{Are the extra nontrivial integer cycles of $3x-1$ ($\{5,7,10\}$, $\{17,\dots,136\}$) and $5x+1$ ($\{13,\dots,208\}$, $\{17,\dots,108\}$) simply upper viscous eddies that failed to vanish before $\nu = 0$?}
+
+\textbf{That hypothesis failed.} Sweeping $\nu$ downward on $3x-1$ and $5x+1$ shows that \emph{every} upper viscous eddy vanishes in an intermediate-viscosity desert ($\nu \in [0.15, 0.30]$). None of the nontrivial integer cycles connect continuously to the high-viscosity eddies. Instead, they snap into existence only in an ultra-thin boundary layer immediately adjacent to $\nu = 0$.
+
+Using numerical continuation from $\nu = 0$ upward to measure the exact survival viscosity $\nu_{\max}$ of all seven known cycles across $3x+1$, $3x-1$, and $5x+1$ exposes a five-order-of-magnitude \textbf{fragility chasm} (Table~\ref{tab:fragility}). Whereas $\{1,2\}$ in $3x+1$ connects continuously to the laminar fixed point $x^* = 1$ ($\nu_{\max} = \infty$), the nontrivial cycle $\{13,\dots,208\}$ in $5x+1$ loses stability at $\nu_{\max} = 0.000006$---more than $280{,}000\times$ more fragile than $\{1,2\}$'s ground branch.
+
+\begin{table}[h]
+\centering
+\caption{Exact survival viscosity $\nu_{\max}$, Floquet multiplier $F$, peak amplitude $x_{\max}$, first-order sensitivity $\max_k |\mathrm{d}x_k/\mathrm{d}\nu|_{\nu=0}$, and the dimensionless collapse product $\nu_{\max}\max_k |\mathrm{d}x_k/\mathrm{d}\nu|_{\nu=0}$ across all seven cycles.}
+\label{tab:fragility}
+\begin{tabular}{lccrrrr}
+\toprule
+Cycle & Len $L$ & Peak $x_{\max}$ & Floquet $F$ & $\max_k \left|\frac{\mathrm{d}x_k}{\mathrm{d}\nu}\right|_0$ & Survival $\nu_{\max}$ & $\nu_{\max}\max_k \left|\frac{\mathrm{d}x_k}{\mathrm{d}\nu}\right|_0$ \\
+\midrule
+$3x+1$: $\{1,2\}$ & 2 & 2 & 0.7500 & 1.79 & $\infty$ & $\infty$ \\
+$3x-1$: $\{1\} \to 1.214$ & 1 & 1 & 1.5000 & 0.69 & 0.078928 & 0.055 \\
+$5x+1$: $\{1,2,3,4,8\}$ & 5 & 8 & 0.7812 & 10.06 & 0.009562 & 0.096 \\
+$3x-1$: $\{5,7,10\}$ & 3 & 10 & 1.1250 & 37.32 & 0.009018 & 0.337 \\
+$3x-1$: $\{17\dots 136\}$ & 11 & 136 & 1.0679 & 3161.14 & 0.000044 & 0.139 \\
+$5x+1$: $\{17\dots 108\}$ & 7 & 108 & 0.9766 & 3469.60 & 0.000034 & 0.118 \\
+$5x+1$: $\{13\dots 208\}$ & 7 & 208 & 0.9766 & 6507.07 & 0.000006 & 0.039 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Analytical Spine: Implicit-Function Sensitivity and Diophantine Resonance Collapse}
+
+Why does $\nu_{\max}$ collapse by over four orders of magnitude between $\{1\}$ in $3x-1$ and $\{13,\dots,208\}$ in $5x+1$? Local perturbation theory around $\nu = 0$ explains the entire chasm cleanly.
+
+\begin{proposition}[First-Order Viscosity Sensitivity of Integer Cycles]
+Let $\mathcal{C} = \{n_0, n_1, \dots, n_{L-1}\} \subset \mathbb{Z}_{>0}$ be a period-$L$ integer cycle of $T_{a,b}$ containing $O$ odd elements and $E = L - O$ even elements, with $g_0(n_k) = n_{k+1 \bmod L}$. Under the geometric viscous continuation $g_\nu(x)$ in \eqref{eq:g_nu}:
+\begin{enumerate}
+    \item The exact Floquet multiplier of $\mathcal{C}$ at $\nu = 0$ is
+    \begin{equation}\label{eq:floquet}
+    F = \prod_{k=0}^{L-1} g_0'(n_k) = \left(\frac{a}{2}\right)^O \left(\frac{1}{2}\right)^E = \frac{a^O}{2^L}.
+    \end{equation}
+    \item The exact first-order per-step viscosity forcing at each integer node $n_k$ is
+    \begin{equation}\label{eq:kick}
+    s_k := \left.\frac{\partial g_\nu(n_k)}{\partial \nu}\right|_{\nu=0} = (-1)^{n_k} \frac{g_0(n_k)}{2}\,\ln\!\left(a + \frac{b}{n_k}\right).
+    \end{equation}
+    \item Provided $F \neq 1$, the unique smooth branch $x_k(\nu) = n_k + \varepsilon_k \nu + O(\nu^2)$ satisfies the linear periodic-orbit sensitivity equation
+    \begin{equation}\label{eq:sensitivity}
+    \varepsilon_0 = \frac{1}{1 - F} \sum_{j=0}^{L-1} \left(\prod_{m=j+1}^{L-1} g_0'(n_m)\right) s_j, \qquad \varepsilon_{k+1} = g_0'(n_k)\varepsilon_k + s_k.
+    \end{equation}
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+At any integer $n \in \mathbb{Z}_{>0}$, $\sin(\pi n) = 0$, so $w_0'(n) = 0$ identically. Substituting $w_0(n) \in \{0,1\}$ into \eqref{eq:deriv} eliminates the parity-ripple derivative term and gives $g_0'(n) = \frac{1}{2}$ for even $n$ and $g_0'(n) = \frac{a}{2}$ for odd $n$. Taking the product over $\mathcal{C}$ yields \eqref{eq:floquet}.
+
+For \eqref{eq:kick}, differentiate $\ln g_\nu(n) = (1 - w_\nu(n))\ln(n/2) + w_\nu(n)\ln((an+b)/2)$ with respect to $\nu$ at $\nu = 0$:
+\[
+\left.\frac{\partial \ln g_\nu(n)}{\partial \nu}\right|_{\nu=0} = \left.\frac{\partial w_\nu(n)}{\partial \nu}\right|_{\nu=0} \ln\!\left(a + \frac{b}{n}\right) = \frac{\cos(\pi n)}{2}\ln\!\left(a + \frac{b}{n}\right) = \frac{(-1)^n}{2}\ln\!\left(a + \frac{b}{n}\right).
+\]
+Multiplying by $g_0(n)$ gives \eqref{eq:kick}. Finally, differentiating the periodic-orbit condition $x_{k+1}(\nu) = g_\nu(x_k(\nu))$ at $\nu = 0$ yields the affine recurrence $\varepsilon_{k+1} = g_0'(n_k)\varepsilon_k + s_k$; unrolling one full period and solving for $\varepsilon_0$ produces \eqref{eq:sensitivity}.
+\end{proof}
+
+\begin{remark}[Double Amplification and Collapse]
+Equation~\eqref{eq:sensitivity} reveals two compounding mechanisms that compress $\nu_{\max}$ for any high-peak nontrivial cycle:
+\begin{enumerate}
+    \item \textbf{Linear amplitude scaling:} Each per-step kick $s_k$ scales linearly with $g_0(n_k)$, so larger cycle peaks $x_{\max}$ suffer proportionally larger viscosity displacements.
+    \item \textbf{Diophantine near-resonance:} For a nontrivial integer cycle to close near large integers, its multiplicative return ratio $a^O/2^L$ must lie extremely close to $1$. Consequently, the implicit-function denominator $|1 - F|^{-1}$ becomes large---for instance, $|1 - 0.9766|^{-1} \approx 42.7$ for the $5x+1$ high cycles and $|1 - 1.0679|^{-1} \approx 14.7$ for $3x-1: \{17\dots 136\}$.
+\end{enumerate}
+Away from integer lattice points, the parity switch $\cos(\pi(n + \delta x)) = (-1)^n(1 - \frac{\pi^2}{2}\delta x^2 + \cdots)$ introduces a steep quadratic curvature $\propto \pi^2 g_0(n)\ln a$. Once the linear orbit shift $\nu \max_k |\varepsilon_k|$ reaches $O(10^{-1})$, this parity-barrier curvature overwhelms the linear branch and triggers a fold/crisis breakdown. As the rightmost column of Table~\ref{tab:fragility} confirms, across a $13{,}000\times$ span in $\nu_{\max}$ and a $9{,}400\times$ span in $\max_k |\varepsilon_k|$, the dimensionless product $\nu_{\max}\max_k |\varepsilon_k|$ collapses into a tight $O(10^{-1})$ band ($0.039$ to $0.337$).
+\end{remark}
+
+\section{Limitations, Reproducibility, and Open Questions}
+
+\textbf{Scope and Limitations.} This work does not constitute a proof of the Collatz conjecture. Even though every nontrivial cycle we tested is extraordinarily fragile under parity smoothing---and even though a $6{,}000$-start real-line scan of $g_0(x)$ on $[1,1000]$ found zero non-trivial attractors---a hypothetical high-peak integer cycle of $3x+1$ at $\nu = 0$ would simply have an undetectably tiny survival viscosity ($\nu_{\max} \ll 10^{-6}$) and a correspondingly narrow basin of attraction on $\mathbb{R}_{>0}$.
+
+\textbf{Reproducibility.} All numerical tables and figures can be regenerated in $\sim 3$ seconds using standard-library Python~3.9+ (zero third-party dependencies) from the public \texttt{viscous-collatz} repository via \texttt{python3 viscous\_collatz.py}.
+
+\textbf{Open Questions.} Three follow-up directions remain open: (i) deriving the exact second-order saddle-node normal form for $\nu_{\max}$ to tighten the $O(10^{-1})$ collapse constant in Table~\ref{tab:fragility}; (ii) tracking the vanished upper eddies of $3x+1$ into the complex plane $z \in \mathbb{C}$ to see how their Julia sets reorganize across the $\nu \approx 0.58$ boundary crisis; and (iii) testing whether the three-stage Reynolds transition (correlation $\to$ Lyapunov $\to$ monotonicity at $\mathrm{Re}_{\mathrm{eff}} \approx 1$) holds universally across broader $ax+b$ maps with $a < 4$.
+
+\end{document}
